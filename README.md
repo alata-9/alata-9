@@ -15,7 +15,7 @@ I build full-stack and mobile products for freelance clients and hackathons. Ope
 
 | | |
 |---|---|
-| 📍 **Location** | Malaysia |
+| 📍 **Location** | Dubai, UAE · Kuala Lumpur, Malaysia |
 | 🎓 **Studying** | Software Engineering, Taylor's University |
 | 💼 **Work** | Freelance web, mobile and backend development |
 | 🟢 **Status** | Open to freelance work and graduate roles |

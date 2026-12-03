@@ -1,4 +1,4 @@
-<h1 align="center">Abdullah Alata</h1>
+<h1 align="center">ABDULLAH ALATA</h1>
 <p align="center"><b>Software Engineering student · Freelance full-stack developer</b></p>
 <p align="center">
 <img src="https://img.shields.io/badge/Taylor's%20University-Malaysia-0A66C2?style=for-the-badge" alt="Taylor's University"/>

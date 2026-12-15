@@ -9,7 +9,7 @@ GRID = json.load(open('grid.json'))       # contribution levels read from the us
 TIMES = {}
 BASE = '.h{opacity:0}.fb{transform-box:fill-box;transform-origin:center}.fl{transform-box:fill-box;transform-origin:0 50%}'
 CHIP = 'fill="%s" fill-opacity="0.10" stroke="%s" stroke-opacity="0.45"' % (SAND, SLATE)
-V = 'v7'
+V = 'v8'
 
 
 def cl(*tr, extra=''):
@@ -137,7 +137,7 @@ def about():
     brl = d.track(opacity=0)                             # the vertical branch rule
     # intro: fade in line by line, bottom to top; every block fades for 0.6 s, starts staggered 0.14 s -> all done at 1.44 s (< 1.5 s)
     IN_D, IN_S = 0.6, 0.14
-    for i in range(NB): blk[i].ramp((NB - 1 - i) * IN_S, (NB - 1 - i) * IN_S + IN_D, ease='ease-out', opacity=1)
+    for i in range(NB): blk[i].ramp(i * IN_S, i * IN_S + IN_D, ease='ease-out', opacity=1)
     brl.ramp(0.2, 1.0, ease='ease-out', opacity=1)
     t = (NB - 1) * IN_S + IN_D
     d.events.append((t, t, CMD))                         # idle blinking cursor after the command

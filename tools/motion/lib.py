@@ -11,7 +11,7 @@ import html, math, random
 from functools import lru_cache
 from PIL import ImageFont
 
-NAVY, SAND, CREAM, SLATE = '#0E1B2E', '#D9C3A0', '#F3ECE0', '#8E9BB0'
+NAVY, SAND, CREAM, SLATE = '#172840', '#D9C3A0', '#F3ECE0', '#8E9BB0'
 HOLD, PAUSE, EPS = 5.0, 0.5, 0.001
 TYPE_CPS, ERASE_CPS = 35.0, 70.0
 
@@ -125,9 +125,10 @@ class Doc:
     def border(self):
         """bold-but-thin frame: 1.5 px sand rule + a 0.6 px hairline echo inset 5 px (double-rule, like a terminal window)"""
         w, h = self.w, self.h
-        return ('<rect x="0.75" y="0.75" width="%s" height="%s" rx="9.25" fill="none" stroke="%s" stroke-width="1.5" stroke-opacity="0.9"/>'
-                '<rect x="5" y="5" width="%s" height="%s" rx="6" fill="none" stroke="%s" stroke-width="0.6" stroke-opacity="0.35"/>'
-                % (n(w - 1.5), n(h - 1.5), SAND, n(w - 10), n(h - 10), SAND))
+        # the box (background rect, full size) extends past the frame: 1.5 px sand frame inset 4 px + 0.6 px hairline inset 9 px
+        return ('<rect x="4.75" y="4.75" width="%s" height="%s" rx="7" fill="none" stroke="%s" stroke-width="1.5" stroke-opacity="0.9"/>'
+                '<rect x="9.3" y="9.3" width="%s" height="%s" rx="3" fill="none" stroke="%s" stroke-width="0.6" stroke-opacity="0.35"/>'
+                % (n(w - 9.5), n(h - 9.5), SAND, n(w - 18.6), n(h - 18.6), SAND))
 
     def feather_layer(self, T):
         out = []
@@ -203,6 +204,7 @@ FEATHER_DEF = _feather_def()
 
 
 def make_feathers(doc, rng, count, *, x_range, scale, alpha, amp, drift, cyc, rot, spin, m_choices, span=70):
+    return                                   # feathers removed on request
     for i in range(count):
         doc.feathers.append(dict(
             x0=x_range[0] + (x_range[1] - x_range[0]) * (i + rng.uniform(0.1, 0.9)) / count,

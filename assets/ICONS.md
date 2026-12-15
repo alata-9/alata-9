@@ -9,7 +9,7 @@ Each path was matched byte-for-byte against the published npm packages below, so
 | [Devicon](https://devicon.dev) | MIT | `devicon` 2.18.0 |
 | [Lucide](https://lucide.dev) | ISC | `lucide-static` 1.92.0 |
 
-## Stack tiles (stack-v7.svg)
+## Stack tiles (stack-v8.svg)
 
 | Tile | Set | File |
 |---|---|---|
@@ -60,10 +60,10 @@ Only fonts already installed on the viewer's device are used; nothing is loaded 
 
 Typed lines are positioned glyph by glyph using measured advance widths (Liberation Mono for the monospace stack), so the typing cursor stays aligned. If a viewer lacks the named font the fallback may look slightly different but stays readable.
 
-## Borders and feathers
+## Borders
 
-Every box has a 1.5 px sand border plus a 0.6 px inner hairline (sand, reduced opacity). Falling feathers are generated vector shapes, not an icon set.
+Every box has a 1.5 px sand frame inset 4 px inside the box (the box background extends slightly beyond it), plus a 0.6 px inner hairline. Background colour is `#172840`.
 
 ## Activity snapshot
 
-The heatmap cell levels and the three percentages in `activity-v7.svg` were read from a screenshot of the GitHub profile supplied by the profile owner. Green levels are recoloured to sand tints. It is a snapshot and does not update.
+The heatmap cell levels and the three percentages in `activity-v8.svg` were read from a screenshot of the GitHub profile supplied by the profile owner. Green levels are recoloured to sand tints. It is a snapshot and does not update.

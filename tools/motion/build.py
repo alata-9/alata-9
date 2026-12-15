@@ -9,7 +9,7 @@ GRID = json.load(open('grid.json'))       # contribution levels read from the us
 TIMES = {}
 BASE = '.h{opacity:0}.fb{transform-box:fill-box;transform-origin:center}.fl{transform-box:fill-box;transform-origin:0 50%}'
 CHIP = 'fill="%s" fill-opacity="0.10" stroke="%s" stroke-opacity="0.45"' % (SAND, SLATE)
-V = 'v8'
+V = 'v9'
 
 
 def cl(*tr, extra=''):
@@ -133,12 +133,12 @@ def about():
     tag = d.track(opacity=1)
     # 7 blocks: block 0 = heading + command line, blocks 1..6 = the six log rows (top to bottom)
     NB = 7
-    blk = [d.track(opacity=0) for _ in range(NB)]
+    blk = [d.track(opacity=0, transform='translateY(8px)') for _ in range(NB)]
     brl = d.track(opacity=0)                             # the vertical branch rule
     # intro: fade in line by line, bottom to top; every block fades for 0.6 s, starts staggered 0.14 s -> all done at 1.44 s (< 1.5 s)
-    IN_D, IN_S = 0.6, 0.14
-    for i in range(NB): blk[i].ramp(i * IN_S, i * IN_S + IN_D, ease='ease-out', opacity=1)
-    brl.ramp(0.2, 1.0, ease='ease-out', opacity=1)
+    IN_D, IN_S = 1.2, 0.3
+    for i in range(NB): blk[i].ramp(i * IN_S, i * IN_S + IN_D, ease='cubic-bezier(.4,0,.2,1)', opacity=1, transform='translateY(0px)')
+    brl.ramp(0.3, 2.8, ease='cubic-bezier(.4,0,.2,1)', opacity=1)
     t = (NB - 1) * IN_S + IN_D
     d.events.append((t, t, CMD))                         # idle blinking cursor after the command
     d.mark('mid_typing', t / 2); d.mark('typed_end', t); d.mark('hold_start', t)
@@ -153,7 +153,8 @@ def about():
         blk[i].ramp(he + n_ * OUT_S, he + n_ * OUT_S + OUT_D, ease='ease-in', opacity=0)
     brl.ramp(he + 0.2, he + 0.8, ease='ease-in', opacity=0)
     FADE = (NB - 1) * OUT_S + OUT_D
-    assert abs(FADE - 1.0) < 1e-9 and t <= 1.5
+    assert abs(FADE - 1.0) < 1e-9 and abs(t - 3.0) < 1e-9
+    for b_ in blk: b_.set(he + FADE + 0.05, transform='translateY(8px)')   # re-arm while invisible
     d.events.append((he + FADE, he + FADE, CMD))
     d.mark('erase_end', he + FADE)
     d.mark('x_fade_25pct', he + 0.25); d.mark('x_fade_50pct', he + 0.5); d.mark('x_fade_75pct', he + 0.75)

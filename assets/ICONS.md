@@ -9,7 +9,7 @@ Each path was matched byte-for-byte against the published npm packages below, so
 | [Devicon](https://devicon.dev) | MIT | `devicon` 2.18.0 |
 | [Lucide](https://lucide.dev) | ISC | `lucide-static` 1.92.0 |
 
-## Stack tiles (stack-v8.svg)
+## Stack tiles (stack-v9.svg)
 
 | Tile | Set | File |
 |---|---|---|
@@ -66,4 +66,4 @@ Every box has a 1.5 px sand frame inset 4 px inside the box (the box background 
 
 ## Activity snapshot
 
-The heatmap cell levels and the three percentages in `activity-v8.svg` were read from a screenshot of the GitHub profile supplied by the profile owner. Green levels are recoloured to sand tints. It is a snapshot and does not update.
+The heatmap cell levels and the three percentages in `activity-v9.svg` were read from a screenshot of the GitHub profile supplied by the profile owner. Green levels are recoloured to sand tints. It is a snapshot and does not update.

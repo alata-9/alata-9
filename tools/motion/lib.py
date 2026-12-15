@@ -122,6 +122,13 @@ class Doc:
         for L in self.lines:
             if L.C.cur != L.C.init: L.C.set(T - 0.25, **L.C.init)
 
+    def border(self):
+        """bold-but-thin frame: 1.5 px sand rule + a 0.6 px hairline echo inset 5 px (double-rule, like a terminal window)"""
+        w, h = self.w, self.h
+        return ('<rect x="0.75" y="0.75" width="%s" height="%s" rx="9.25" fill="none" stroke="%s" stroke-width="1.5" stroke-opacity="0.9"/>'
+                '<rect x="5" y="5" width="%s" height="%s" rx="6" fill="none" stroke="%s" stroke-width="0.6" stroke-opacity="0.35"/>'
+                % (n(w - 1.5), n(h - 1.5), SAND, n(w - 10), n(h - 10), SAND))
+
     def feather_layer(self, T):
         out = []
         S = 14
@@ -168,7 +175,7 @@ class Doc:
         return ('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" role="img" aria-label="%s">'
                 '<title>%s</title>%s<defs>%s</defs><rect width="%d" height="%d" rx="10" fill="%s"/>%s%s</svg>\n'
                 % (self.w, self.h, self.w, self.h, html.escape(aria), html.escape(aria), style, defs,
-                   self.w, self.h, NAVY, ''.join(self.body), fe))   # feathers drawn last: opaque typing covers must not clip them
+                   self.w, self.h, NAVY, ''.join(self.body), fe + self.border()))   # feathers above text (opaque typing covers would clip them), frame on top of everything
 
 
 # one cream feather (quill, curved shaft, swept barbs), centred on (0,0), ~76 units tall; shared by every <use>

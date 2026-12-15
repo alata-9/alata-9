@@ -9,7 +9,8 @@ GRID = json.load(open('grid.json'))       # contribution levels read from the us
 TIMES = {}
 BASE = '.h{opacity:0}.fb{transform-box:fill-box;transform-origin:center}.fl{transform-box:fill-box;transform-origin:0 50%}'
 CHIP = 'fill="%s" fill-opacity="0.10" stroke="%s" stroke-opacity="0.45"' % (SAND, SLATE)
-V = 'v4'
+V = 'v5'
+NAME_FONT = "'Arial Black','Helvetica Neue',Arial,sans-serif"   # name only; everything else is the old monospace stack
 
 
 def cl(*tr, extra=''):
@@ -36,22 +37,26 @@ def header():
     make_feathers(d, rng, 8, x_range=(30, 830), scale=(1.3, 2.0), alpha=(0.16, 0.30), amp=(30, 60), drift=(-60, 60),
                   cyc=[1, 1.5], rot=(15, 30), spin=(-40, 40), m_choices=[1, 1, 2], span=110)
     L1 = Line(d, 40, 38, 13, [('abdullah@alata-9:~$ ', SLATE), ('whoami', CREAM)], 'mono')
-    L2 = Line(d, 40, 172, 19, [("Full-stack & mobile developer · SE student @ Taylor's University", CREAM, 'normal', 'italic')], 'serif')
-    L3a = Line(d, 64, 208, 15, [('Dubai · Kuala Lumpur', SLATE)], 'serif')
-    bagx = 64 + L3a.W + 36
-    LC = Line(d, bagx + 24, 208, 12.5, [('<<<<<<< ', SLATE), ('freelance', SAND), (' ======= ', SLATE),
-                                        ('graduate roles', SAND), (' >>>>>>>', SLATE)], 'mono')
-    L3b = Line(d, bagx + 24, 208, 15, [('open to freelance & graduate roles', SLATE)], 'serif')
+    L2 = Line(d, 40, 172, 16, [("Full-stack & mobile developer · SE student @ Taylor's University", CREAM)], 'mono')
+    L3a = Line(d, 64, 208, 13, [('Dubai · Kuala Lumpur', SLATE)], 'mono')
+    bagx = 300
+    LC = Line(d, bagx + 24, 208, 13, [('<<<<<<< ', SLATE), ('freelance', SAND), (' ======= ', SLATE),
+                                      ('graduate roles', SAND), (' >>>>>>>', SLATE)], 'mono')
+    L3b = Line(d, bagx + 24, 208, 13, [('open to freelance & graduate roles', SLATE)], 'mono')
 
     # name: Times New Roman bold, letters placed with measured advances, revealed under a scan line
-    name, track_em = 'ABDULLAH ALATA', 0.05
-    em = [adv('serif', 'bold', 'normal', ch) for ch in name]
+    # cells are sized from DejaVu Sans Bold (as wide as Arial Black / Verdana Bold) and each glyph is centred in its cell,
+    # so any heavy sans that the viewer's device substitutes sits evenly spaced without overlap
+    from PIL import ImageFont
+    DJ = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 1000)
+    name, track_em = 'ABDULLAH ALATA', 0.10
+    em = [DJ.getlength(ch) / 1000 for ch in name]
     total_em = sum(em) + track_em * (len(name) - 1)
-    FS = min(88.0, 770 / total_em)
-    X0, BASE_Y = 40, 128
+    FS = min(84.0, 770 / total_em)
+    X0, BASE_Y = 40, 126
     xs, c = [], 0.0
     for e in em:
-        xs.append(X0 + c * FS); c += e + track_em
+        xs.append(X0 + (c + e / 2) * FS); c += e + track_em        # glyph centre
     width = total_em * FS
     xend = X0 + width
 
@@ -92,10 +97,10 @@ def header():
 
     d.add(L1.svg())
     for ch, x, tr in letters:
-        d.add(T_(x, BASE_Y, FS, SAND, ch, SERIF, weight='bold', extra=cl(tr)))
+        d.add(T_(x, BASE_Y, FS, SAND, ch, NAME_FONT, weight='900', anchor='middle', extra=cl(tr)))
     d.add('<g%s><rect x="-14" y="%s" width="14" height="%s" fill="%s" fill-opacity="0.10"/>'
           '<rect x="0" y="%s" width="1.5" height="%s" fill="%s" fill-opacity="0.85"/></g>' % (
-              cl(scan, extra='h'), BASE_Y - 0.72 * FS, 0.72 * FS + 10, SAND, BASE_Y - 0.72 * FS, 0.72 * FS + 10, SAND))
+              cl(scan, extra='h'), BASE_Y - 0.74 * FS, 0.74 * FS + 10, SAND, BASE_Y - 0.74 * FS, 0.74 * FS + 10, SAND))
     d.add(L2.svg())
     d.add(lucide(40, 194, 0.6667, LU['map-pin'], cls=pin.cls))
     d.add(L3a.svg())
@@ -123,8 +128,8 @@ def about():
      ('terminal', [('hack: ', SAND, 'bold'), ('joined the iHackerdorm AI track hackathon', CREAM)]),
      ('graduation-cap', [('init: ', SAND, 'bold'), ("Software Engineering student, Taylor's University", CREAM)]),
     ]
-    CMD = Line(d, 142, 36, 14, [('git log --graph', SLATE)], 'sans')
-    lines = [Line(d, 86, 90 + 42 * k, 14.5, segs, 'sans') for k, (_, segs) in enumerate(rows)]
+    CMD = Line(d, 127, 36, 13, [('git log --graph', SLATE)], 'mono')
+    lines = [Line(d, 86, 89 + 42 * k, 13, segs, 'mono') for k, (_, segs) in enumerate(rows)]
     tag = d.track(opacity=1)
     lt = d.track(**{'stroke-dashoffset': '210'})
     nodes = [d.track(opacity=0, transform='scale(0.3)') for _ in rows]
@@ -147,17 +152,23 @@ def about():
     while a + 1 <= he + 1e-6:
         tag.ramp(a, a + 1, opacity=0.55 if low else 1); low = not low; a += 1
     tag.ramp(a, a + 0.3, opacity=1)
-    t = he
-    for k in range(5, -1, -1):
-        t = lines[k].erase(t)
-        nodes[k].ramp(t, t + 0.15, opacity=0, transform='scale(0.3)')
-        lt.ramp(t, t + 0.15, **{'stroke-dashoffset': str(210 - 42 * (k - 1)) if k > 0 else '210'})
-        t += 0.15
-    t = CMD.erase(t); d.mark('erase_end', t)
-    T = t + PAUSE
+    # disappears as ONE fade lasting exactly 1 s; state is reset while fully transparent, then the box reappears
+    FADE = 1.0
+    fade = d.track(opacity=1)
+    fade.ramp(he, he + FADE, ease='ease-in', opacity=0)
+    tr0 = he + FADE + 0.05
+    for L in [CMD] + lines: L.T.set(tr0, transform=tx(0))
+    for k in range(6): nodes[k].set(tr0, opacity=0, transform='scale(0.3)')
+    lt.set(tr0, **{'stroke-dashoffset': '210'})
+    d.events.append((he + FADE, he + FADE, CMD))       # cursor returns to the first line for the next cycle
+    d.mark('erase_end', he + FADE)
+    d.mark('x_fade_25pct', he + 0.25); d.mark('x_fade_50pct', he + 0.5); d.mark('x_fade_75pct', he + 0.75)
+    T = he + FADE + PAUSE
+    fade.set(T - 0.02, opacity=1)
 
+    d.add('<g%s>' % cl(fade))
     d.add(lucide(40, 21, 0.75, LU['user']))
-    d.add(T_(68, 36, 17, SAND, 'about', GEO, weight='bold', style='italic'))
+    d.add(T_(68, 36, 15, SAND, 'about', MONO, weight='bold'))
     d.add(CMD.svg())
     d.add('<line class="br%s" x1="56" y1="84" x2="56" y2="294" stroke="%s" stroke-width="3" stroke-opacity="0.55" style="stroke-dasharray:210"/>' % (' ' + lt.cls, SAND))
     for k, (ic, segs) in enumerate(rows):
@@ -165,23 +176,25 @@ def about():
         d.add('<g%s><rect x="42" y="%d" width="28" height="28" rx="6" fill="%s"/>%s</g>' % (
             cl(nodes[k], extra='fb'), y, SAND, lucide(49, y + 7, 0.5833, LU[ic], color=NAVY)))
         d.add(lines[k].svg(tag_tracks={0: tag} if k == 0 else None))
+    d.add('</g>')
     finish(d, T, ARIA, d.marks)
 
 
 # ---------------------------------------------------------------- stack
 LABELS = ['JavaScript', 'TypeScript', 'Python', 'Dart', 'React', 'Next.js', 'Flutter', 'Node.js', 'PostgreSQL',
-          'Firebase', 'Docker', 'Actions', 'Vercel', 'Netlify', 'Render', 'AWS', 'Azure']
+          'Firebase', 'Docker', 'Actions', 'Vercel', 'Netlify', 'Render', 'AWS', 'Azure', 'Sentry']
 
 
 def stack():
-    ARIA = ('Tech stack, 17 tools: JavaScript, TypeScript, Python, Dart, React, Next.js, Flutter, Node.js, PostgreSQL, '
-            'Firebase, Docker, GitHub Actions, Vercel, Netlify, Render, AWS, Azure.')
+    ARIA = ('Tech stack, 18 tools: JavaScript, TypeScript, Python, Dart, React, Next.js, Flutter, Node.js, PostgreSQL, '
+            'Firebase, Docker, GitHub Actions, Vercel, Netlify, Render, AWS, Azure, Sentry.')
     d = Doc('stack-' + V, 860, 270, ARIA); d.css(BASE)
     rng = random.Random(37)
     make_feathers(d, rng, 12, x_range=(20, 840), scale=(0.45, 0.7), alpha=(0.20, 0.34), amp=(6, 14), drift=(-20, 20),
                   cyc=[3, 4, 5], rot=(20, 40), spin=(0, 30), m_choices=[2, 3], span=40)
-    CMD = Line(d, 138, 36, 14, [('ls ~/stack | wc -l', SLATE)], 'cour')
-    ctr_x = 138 + CMD.W + 3 * 0.6 * 14
+    NT = len(LABELS)
+    CMD = Line(d, 127, 36, 13, [('ls ~/stack | wc -l', SLATE)], 'mono')
+    ctr_x = 127 + CMD.W + 3 * 0.6 * 13
     t = CMD.type(0)
     L0 = t + 0.15
     tiles = []
@@ -195,12 +208,12 @@ def stack():
     he = wave_end + HOLD; d.mark('erase_start', he)
     d.mark('x_npm_wave', L0 + 0.13 * 8 + 0.3); d.mark('x_glow_wave', wave0 + 0.16 * 4 + 0.25)
     ctr = []
-    for k in range(18):
+    for k in range(NT + 1):
         tr = d.track(opacity=0); ctr.append(tr)
-        tr.set(t if k == 0 else ticks[k - 1], opacity=1); tr.set(ticks[k] if k < 17 else he, opacity=0)
+        tr.set(t if k == 0 else ticks[k - 1], opacity=1); tr.set(ticks[k] if k < NT else he, opacity=0)
     parts = [CMD.svg()]
     for k, tr in enumerate(ctr):
-        parts.append(T_(ctr_x, 36, 14, SAND, str(k), COUR, weight='bold', extra=cl(tr, extra='' if k == 17 else 'h')))
+        parts.append(T_(ctr_x, 36, 13, SAND, str(k), MONO, weight='bold', extra=cl(tr, extra='' if k == NT else 'h')))
     tile_svg = []
     for i, (x, y, lab, ts) in enumerate(tiles):
         tt = d.track(opacity=0, transform='translateY(8px)')
@@ -218,11 +231,11 @@ def stack():
             '<rect%s x="%d" y="%d" width="40" height="2" rx="1" fill="%s"/>'
             '<path%s d="M%s %sl2.4 2.4 4.6-5" fill="none" stroke="%s" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></g>'
             '<rect%s x="%d" y="%d" width="52" height="52" rx="8" fill="%s" fill-opacity="0.16" stroke="%s" stroke-width="1.5"/>' % (
-                cl(tt), x, y, SAND, SLATE, icon, T_(x + 26, y + 72, 10.5, SLATE, lab, VERD, anchor='middle'),
+                cl(tt), x, y, SAND, SLATE, icon, T_(x + 26, y + 72, 11, SLATE, lab, MONO, anchor='middle'),
                 cl(bar, extra='h fl'), x + 6, y + 44, SAND, cl(tk), n(x + 37), n(y + 9), SAND,
                 cl(gw, extra='h'), x, y, SAND, SAND))
     d.add(lucide(40, 21, 0.75, LU['layers']))
-    d.add(T_(68, 36, 16, SAND, 'stack', TREB, weight='bold'))
+    d.add(T_(68, 36, 15, SAND, 'stack', MONO, weight='bold'))
     d.add(''.join(parts)); d.add(''.join(tile_svg))
     t = CMD.erase(he); t = max(t, he + 0.35)
     d.mark('erase_end', t)
@@ -238,7 +251,7 @@ def projects():
     rng = random.Random(53)
     make_feathers(d, rng, 4, x_range=(40, 820), scale=(1.7, 2.2), alpha=(0.14, 0.24), amp=(50, 90), drift=(-80, 80),
                   cyc=[1, 1.5], rot=(20, 35), spin=(-20, 20), m_choices=[1], span=120)
-    CMD = Line(d, 166, 36, 15, [('gh repo list --featured', SLATE, 'normal', 'italic')], 'serif')
+    CMD = Line(d, 154, 36, 13, [('gh repo list --featured', SLATE)], 'mono')
     cards = [
      ('handshake', 'GigConnect', ['Marketplace where university', 'students in Malaysia take', 'short-term and semester-long',
                                   'jobs. Payment is held by a', 'licensed gateway until the work', 'is approved.'],
@@ -254,7 +267,7 @@ def projects():
     d.mark('mid_typing', (ins[0] + last_in) / 2); d.mark('typed_end', last_in); d.mark('hold_start', last_in)
     he = last_in + HOLD; d.mark('erase_start', he); d.mark('x_card_slide', ins[1] + 0.2)
     d.add(lucide(40, 21, 0.75, LU['git-branch']))
-    d.add(T_(68, 36, 17, SAND, 'projects', GEO, weight='bold'))
+    d.add(T_(68, 36, 15, SAND, 'projects', MONO, weight='bold'))
     d.add(CMD.svg())
     for i, (ic, title, desc, chips) in enumerate(cards):
         X = 40 + 270 * i
@@ -268,16 +281,16 @@ def projects():
         ring.finish(he)
         s = '<g%s><rect x="%d" y="60" width="250" height="220" rx="8" fill="%s" fill-opacity="0.06" stroke="%s" stroke-opacity="0.45" stroke-width="1.5"/>' % (cl(ct), X, SAND, SLATE)
         s += '<rect x="%d" y="74" width="26" height="26" rx="6" fill="%s"/>%s' % (X + 14, SAND, lucide(X + 19, 79, 0.6667, LU[ic], color=NAVY))
-        s += T_(X + 50, 93, 15, CREAM, title, GEO, weight='bold')
+        s += T_(X + 50, 92, 14, CREAM, title, MONO, weight='bold')
         for j, ln in enumerate(desc):
-            s += T_(X + 16, 124 + 17 * j, 12, SLATE, ln, PALA, style='italic')
+            s += T_(X + 16, 124 + 17 * j, 11, SLATE, ln, MONO)
         cx = X + 16
         for c in chips:
             w = 7 * len(c) + 14
-            s += '<rect x="%d" y="220" width="%d" height="20" rx="3" %s/>%s' % (cx, w, CHIP, T_(cx + w / 2, 234, 10.5, SAND, c, COUR, anchor='middle')); cx += w + 8
+            s += '<rect x="%d" y="220" width="%d" height="20" rx="3" %s/>%s' % (cx, w, CHIP, T_(cx + w / 2, 234, 10.5, SAND, c, MONO, anchor='middle')); cx += w + 8
         s += '<circle cx="%d" cy="261" r="3.5" fill="%s"/>' % (X + 20, SAND)
         s += '<circle%s cx="%d" cy="261" r="3.5" fill="none" stroke="%s" stroke-width="1.2"/>' % (cl(ring, extra='h fb'), X + 20, SAND)
-        s += T_(X + 32, 265, 10.5, SLATE, 'build: passing', COUR) + '</g>'
+        s += T_(X + 32, 265, 10.5, SLATE, 'build: passing', MONO) + '</g>'
         d.add(s)
     t = CMD.erase(he); t = max(t, he + 0.35)
     d.mark('erase_end', t)
@@ -298,11 +311,11 @@ def activity():
     rng = random.Random(71)
     make_feathers(d, rng, 7, x_range=(30, 830), scale=(1.0, 1.5), alpha=(0.14, 0.26), amp=(20, 45), drift=(-40, 40),
                   cyc=[1], rot=(15, 30), spin=(-30, 30), m_choices=[1, 2], span=70)
-    CMD = Line(d, 150, 36, 14, [('gh contributions --last-year', SLATE)], 'cour')
-    CAP = Line(d, 134, 100, 17, [('contributions in the last year', CREAM)], 'sans')
-    REP = Line(d, 40, 292, 14, [('Contributed to ', SLATE), ('alata-9/GigConnect-team', SAND, 'bold'), (', ', SLATE),
+    CMD = Line(d, 154, 36, 13, [('gh contributions --last-year', SLATE)], 'mono')
+    CAP = Line(d, 134, 99, 15, [('contributions in the last year', CREAM)], 'mono')
+    REP = Line(d, 40, 292, 12, [('Contributed to ', SLATE), ('alata-9/GigConnect-team', SAND, 'bold'), (', ', SLATE),
                                 ('alata-9/tas-website', SAND, 'bold'), (', ', SLATE), ('alata-9/GigConnect', SAND, 'bold'),
-                                (' and 6 other repositories', SLATE)], 'sans')
+                                (' and 6 other repositories', SLATE)], 'mono')
     GX, GY, PITCH, CELL = 70, 142, 9.5, 8.2
     t = CMD.type(0)
     ts = t + 0.15
@@ -350,11 +363,11 @@ def activity():
                     cl(pt, extra='fb'), n(x), n(y), CELL, CELL, f, o))
         ct = d.track(opacity=0); ct.ramp(g, g + 0.15, opacity=1); ct.finish(he + 0.5)
         cols_svg.append('<g%s>%s</g>' % (cl(ct), ''.join(cells)))
-    months = ''.join(T_(GX + c * PITCH, 134, 9.5, SLATE, m, VERD) for m, c in MONTHS)
-    days = ''.join(T_(40, GY + r * PITCH + 7.4, 9.5, SLATE, nm, VERD) for nm, r in (('Mon', 1), ('Wed', 3), ('Fri', 5)))
-    legend = T_(481, 240, 9.5, SLATE, 'Less', VERD, anchor='end') + ''.join(
+    months = ''.join(T_(GX + c * PITCH, 134, 9, SLATE, m, MONO) for m, c in MONTHS)
+    days = ''.join(T_(40, GY + r * PITCH + 7.4, 9, SLATE, nm, MONO) for nm, r in (('Mon', 1), ('Wed', 3), ('Fri', 5)))
+    legend = T_(481, 240, 9, SLATE, 'Less', MONO, anchor='end') + ''.join(
         '<rect x="%s" y="231" width="%s" height="%s" rx="1.6" fill="%s" fill-opacity="%s"/>' % (n(486 + 11.5 * i), CELL, CELL, *HEAT_FILL[i]) for i in range(5)) \
-        + T_(547, 240, 9.5, SLATE, 'More', VERD)
+        + T_(547, 240, 9, SLATE, 'More', MONO)
     # radar (Code review top, Issues right, Pull requests bottom, Commits left; 0% / 1% / 27% / 72%)
     CX, CY, K = 716, 178, 0.78
     pts = [(CX - 72 * K, CY), (CX, CY), (CX + 1 * K, CY), (CX, CY + 27 * K)]
@@ -379,10 +392,10 @@ def activity():
     dots.ramp(he, he + 0.3, opacity=0, transform='scale(0)'); dots.finish(he + 0.35)
     rl = d.track(opacity=0); rl.ramp(rs + 0.3, rs + 0.8, opacity=1); rl.ramp(he, he + 0.3, opacity=0); rl.finish(he + 0.35)
     radar_labels = (
-        T_(CX, CY - 78, 10, SLATE, 'Code review', VERD, anchor='middle') +
-        T_(CX - 74, CY - 2, 11, SAND, '72%', VERD, anchor='end', weight='bold') + T_(CX - 74, CY + 11, 10, SLATE, 'Commits', VERD, anchor='end') +
-        T_(CX + 74, CY - 2, 11, SAND, '1%', VERD, weight='bold') + T_(CX + 74, CY + 11, 10, SLATE, 'Issues', VERD) +
-        T_(CX, CY + 80, 11, SAND, '27%', VERD, anchor='middle', weight='bold') + T_(CX, CY + 93, 10, SLATE, 'Pull requests', VERD, anchor='middle'))
+        T_(CX, CY - 78, 10, SLATE, 'Code review', MONO, anchor='middle') +
+        T_(CX - 74, CY - 2, 11, SAND, '72%', MONO, anchor='end', weight='bold') + T_(CX - 74, CY + 11, 10, SLATE, 'Commits', MONO, anchor='end') +
+        T_(CX + 74, CY - 2, 11, SAND, '1%', MONO, weight='bold') + T_(CX + 74, CY + 11, 10, SLATE, 'Issues', MONO) +
+        T_(CX, CY + 80, 11, SAND, '27%', MONO, anchor='middle', weight='bold') + T_(CX, CY + 93, 10, SLATE, 'Pull requests', MONO, anchor='middle'))
     polysvg = '<polygon%s style="transform-origin:%spx %spx" points="%s" fill="%s" fill-opacity="0.5" stroke="%s" stroke-width="1.6" stroke-linejoin="round"/>' % (
         cl(poly), CX, CY, ' '.join('%s,%s' % (n(x), n(y)) for x, y in [pts[0], pts[1], pts[2], pts[3]]), SAND, SAND)
     dotsvg = '<g%s style="transform-origin:%spx %spx">%s</g>' % (cl(dots), CX, CY, ''.join(
@@ -396,10 +409,10 @@ def activity():
     T = t + PAUSE
 
     d.add(lucide(40, 21, 0.75, LU['activity']))
-    d.add(T_(68, 36, 16, SAND, 'activity', TREB, weight='bold'))
+    d.add(T_(68, 36, 15, SAND, 'activity', MONO, weight='bold'))
     d.add(CMD.svg())
     for i, tr in enumerate(ctr):
-        d.add(T_(40, 102, 42, SAND, str(vals[i]), GEO, weight='bold', extra=cl(tr, extra='' if i == 11 else 'h')))
+        d.add(T_(40, 102, 40, SAND, str(vals[i]), MONO, weight='bold', extra=cl(tr, extra='' if i == 11 else 'h')))
     d.add(CAP.svg())
     d.add('<g%s>%s%s%s</g>' % (cl(wrap), ''.join(cols_svg), ''.join(act_svg), ''))
     d.add('<g%s>%s%s%s</g>' % (cl(lab_t, extra=''), months, days, legend))
@@ -407,7 +420,7 @@ def activity():
     d.add(''.join(ax)); d.add(polysvg); d.add(dotsvg)
     d.add('<g%s>%s</g>' % (cl(rl), radar_labels))
     d.add(REP.svg())
-    d.add(T_(820, 312, 9, SLATE, 'static snapshot of the GitHub contribution graph, not live', VERD, anchor='end', extra=' fill-opacity="0.8"'))
+    d.add(T_(820, 312, 9, SLATE, 'static snapshot of the GitHub contribution graph, not live', MONO, anchor='end', extra=' fill-opacity="0.8"'))
     finish(d, T, ARIA, d.marks)
 
 
@@ -422,7 +435,7 @@ def footer():
     L2 = Line(d, 40, 66, 12, [('Writing objects:', SLATE)], 'mono')
     cx = 40 + L2.W + 0.6 * 12
     L2b = Line(d, cx + 4 * 0.6 * 12, 66, 12, [(', done.', CREAM)], 'mono')
-    L3 = Line(d, 40, 116, 14, [('# open to freelance work and graduate roles', SLATE, 'normal', 'italic')], 'serif')
+    L3 = Line(d, 40, 116, 12, [('# open to freelance work and graduate roles', SLATE)], 'mono')
     t = L1.type(0) + 0.1
     t = L2.type(t) + 0.1
     P0, P1 = t, t + 1.5
@@ -463,12 +476,12 @@ def footer():
     d.add('<rect x="40" y="76" width="780" height="8" rx="2" fill="%s" fill-opacity="0.12"/>' % SAND)
     d.add('<rect%s x="40" y="76" width="780" height="8" rx="2" fill="%s"/>' % (cl(bar, extra='fl'), SAND))
     d.add(L3.svg())
-    s = '<g%s>%s' % (cl(strip), T_(440, 97, 9.5, SLATE, 'pipeline (decorative)', VERD))
+    s = '<g%s>%s' % (cl(strip), T_(440, 97, 9.5, SLATE, 'pipeline (decorative)', MONO))
     for i, (nm, lit, spin, rot) in enumerate(st):
         x = 440 + 130 * i
         s += '<rect x="%d" y="102" width="100" height="24" rx="5" fill="%s" fill-opacity="0.06" stroke="%s" stroke-opacity="0.5"/>' % (x, SAND, SLATE)
-        s += T_(x + 32, 118, 11, SLATE, nm, TREB)
-        s += '<g%s><rect x="%d" y="102" width="100" height="24" rx="5" fill="%s"/>%s' % (cl(lit), x, SAND, T_(x + 32, 118, 11, NAVY, nm, TREB, weight='bold'))
+        s += T_(x + 32, 118, 11, SLATE, nm, MONO)
+        s += '<g%s><rect x="%d" y="102" width="100" height="24" rx="5" fill="%s"/>%s' % (cl(lit), x, SAND, T_(x + 32, 118, 11, NAVY, nm, MONO, weight='bold'))
         s += '<path d="M%d 114l3 3 5.5-6" fill="none" stroke="%s" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>' % (x + 11, NAVY)
         s += '<g%s><g%s>%s</g></g>' % (cl(spin, extra='h'), cl(rot, extra='fb'),
               ''.join('<line x1="%s" y1="107.5" x2="%s" y2="110.5" stroke="%s" stroke-width="1.6" stroke-linecap="round" stroke-opacity="%s" transform="rotate(%d %d 114)"/>' % (

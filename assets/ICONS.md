@@ -9,7 +9,7 @@ Each path was matched byte-for-byte against the published npm packages below, so
 | [Devicon](https://devicon.dev) | MIT | `devicon` 2.18.0 |
 | [Lucide](https://lucide.dev) | ISC | `lucide-static` 1.92.0 |
 
-## Stack tiles (stack-v4.svg)
+## Stack tiles (stack-v5.svg)
 
 | Tile | Set | File |
 |---|---|---|
@@ -28,6 +28,7 @@ Each path was matched byte-for-byte against the published npm packages below, so
 | Vercel | Simple Icons | `vercel.svg` |
 | Netlify | Simple Icons | `netlify.svg` |
 | Render | Simple Icons | `render.svg` |
+| Sentry | Simple Icons | `sentry.svg` |
 | AWS | Devicon | `amazonwebservices/amazonwebservices-plain.svg` |
 | Azure | Devicon | `azure/azure-plain.svg` |
 
@@ -51,19 +52,19 @@ Brand logos remain trademarks of their owners and appear only to name technologi
 
 ## Fonts
 
-Only fonts already installed on the viewer's device are used; nothing is loaded from outside the file. Each box has its own family with fallbacks:
+Only fonts already installed on the viewer's device are used; nothing is loaded from outside the file.
 
-| Box | Families (first available wins) |
+| Where | Families (first available wins) |
 |---|---|
-| Header | Times New Roman (name, subtitle), a monospace stack for the prompt |
-| About | Arial / Helvetica (timeline), Georgia (heading) |
-| Stack | Courier New (command), Verdana (tile labels), Trebuchet MS (heading) |
-| Projects | Georgia (titles), Palatino (descriptions), Courier New (chips), Times New Roman italic (command) |
-| Activity | Arial (headline, repositories), Courier New (command), Georgia (counter), Verdana (chart labels) |
-| Footer | monospace stack (git push), Times New Roman italic (note), Trebuchet MS (pipeline) |
+| Name "ABDULLAH ALATA" | Arial Black, Helvetica Neue, Arial (bold fallback) |
+| Everything else | `ui-monospace, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace` |
 
-Typed lines are positioned glyph by glyph using the advance widths of metric-compatible fonts (Times New Roman = Liberation Serif, Arial = Liberation Sans, Courier New = Liberation Mono), so the typing cursor stays aligned. If a viewer lacks the named font the fallback may look slightly different but stays readable.
+Typed lines are positioned glyph by glyph using measured advance widths (Liberation Mono for the monospace stack), so the typing cursor stays aligned. If a viewer lacks the named font the fallback may look slightly different but stays readable.
+
+## Borders and feathers
+
+Every box has a 1.5 px sand border plus a 0.6 px inner hairline (sand, reduced opacity). Falling feathers are generated vector shapes, not an icon set.
 
 ## Activity snapshot
 
-The heatmap cell levels and the three percentages in `activity-v4.svg` were read from a screenshot of the GitHub profile supplied by the profile owner. Green levels are recoloured to sand tints. It is a snapshot and does not update.
+The heatmap cell levels and the three percentages in `activity-v5.svg` were read from a screenshot of the GitHub profile supplied by the profile owner. Green levels are recoloured to sand tints. It is a snapshot and does not update.

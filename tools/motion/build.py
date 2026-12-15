@@ -9,7 +9,8 @@ GRID = json.load(open('grid.json'))       # contribution levels read from the us
 TIMES = {}
 BASE = '.h{opacity:0}.fb{transform-box:fill-box;transform-origin:center}.fl{transform-box:fill-box;transform-origin:0 50%}'
 CHIP = 'fill="%s" fill-opacity="0.10" stroke="%s" stroke-opacity="0.45"' % (SAND, SLATE)
-V = 'v9'
+V = 'v10'
+NAME_FONT = "'Arial Black','Helvetica Neue',Arial,sans-serif"   # name only; everything else is the old monospace stack
 
 
 def cl(*tr, extra=''):
@@ -63,43 +64,40 @@ def header():
     ts, D = t + 0.25, 1.3
     d.mark('x_boot_scan', ts + D * 0.45)
     letters = []
+    NL = sum(1 for ch in name if ch != ' ')
+    SLOT = D / NL                                      # letters appear strictly one after another, no overlap
     for ch, x in zip(name, xs):
         if ch == ' ': continue
         tr = d.track(opacity=0, transform='translateY(12px)')
-        g = ts + D * (x - X0) / width
-        tr.ramp(g, g + 0.22, ease='ease-out', opacity=1, transform='translateY(0px)')
+        g = ts + SLOT * len(letters)
+        tr.ramp(g, g + SLOT, ease='ease-out', opacity=1, transform='translateY(0px)')
         letters.append((ch, x, tr))
-    scan = d.track(opacity=0, transform=tx(X0))
-    scan.set(ts, opacity=1); scan.ramp(ts, ts + D, transform=tx(xend))
-    scan.set(ts + D + 0.05, opacity=0); scan.finish(ts + D + 0.1)
     t = ts + D + 0.4
     t2 = L2.type(t); d.mark('mid_typing', (t + t2) / 2); t = t2
-    pin = d.track(opacity=0); pin.set(t, opacity=1)
+    pin = d.track(opacity=0); pin.ramp(t, t + 0.15, opacity=1); t += 0.15
     t = L3a.type(t)
-    bag = d.track(opacity=0); bag.set(t, opacity=1)
+    bag = d.track(opacity=0); bag.ramp(t, t + 0.15, opacity=1); t += 0.15
     conf = d.track(opacity=0); conf.set(t, opacity=1)
     t = LC.type(t); d.mark('x_merge_conflict', t + 0.3); t += 0.7
     t = LC.erase(t); conf.set(t, opacity=0)
     t = L3b.type(t + 0.1)
     d.mark('typed_end', t); d.mark('hold_start', t)
     t += HOLD; d.mark('erase_start', t)
-    t = L3b.erase(t); bag.set(t, opacity=0)
-    t = L3a.erase(t); pin.set(t, opacity=0)
+    t = L3b.erase(t); bag.ramp(t, t + 0.15, opacity=0); t += 0.15
+    t = L3a.erase(t); pin.ramp(t, t + 0.15, opacity=0); t += 0.15
     t = L2.erase(t)
     ne0 = t
-    for ch, x, tr in letters:
-        e = ne0 + 0.6 * (1 - (x - X0) / width)
-        tr.ramp(e, e + 0.12, opacity=0, transform='translateY(-6px)'); tr.finish(e + 0.13)
-    t = ne0 + 0.7 + 0.05
+    ES = 0.05                                          # letters leave one at a time, right to left
+    for k, (ch, x, tr) in enumerate(reversed(letters)):
+        e = ne0 + ES * k
+        tr.ramp(e, e + ES, opacity=0, transform='translateY(-6px)'); tr.finish(e + ES + 0.01)
+    t = ne0 + ES * NL + 0.05
     t = L1.erase(t); d.mark('erase_end', t)
     T = t + PAUSE
 
     d.add(L1.svg())
     for ch, x, tr in letters:
         d.add(T_(x, BASE_Y, FS, SAND, ch, MONO, weight='bold', anchor='middle', extra=cl(tr)))
-    d.add('<g%s><rect x="-14" y="%s" width="14" height="%s" fill="%s" fill-opacity="0.10"/>'
-          '<rect x="0" y="%s" width="1.5" height="%s" fill="%s" fill-opacity="0.85"/></g>' % (
-              cl(scan, extra='h'), BASE_Y - 0.74 * FS, 0.74 * FS + 10, SAND, BASE_Y - 0.74 * FS, 0.74 * FS + 10, SAND))
     d.add(L2.svg())
     d.add(lucide(40, 194, 0.6667, LU['map-pin'], cls=pin.cls))
     d.add(L3a.svg())
@@ -131,29 +129,32 @@ def about():
     lines = [Line(d, 86, 89 + 42 * k, 13, segs, 'mono') for k, (_, segs) in enumerate(rows)]
     for L_ in [CMD] + lines: L_.T.init = L_.T.cur = {'transform': tx(L_.VW)}   # no typing here: covers stay parked, text fully shown
     tag = d.track(opacity=1)
-    # 7 blocks: block 0 = heading + command line, blocks 1..6 = the six log rows (top to bottom)
+    # 8 steps, strictly one after another: heading, branch rule, six rows (no overlap between steps)
     NB = 7
     blk = [d.track(opacity=0, transform='translateY(8px)') for _ in range(NB)]
     brl = d.track(opacity=0)                             # the vertical branch rule
-    # intro: fade in line by line, bottom to top; every block fades for 0.6 s, starts staggered 0.14 s -> all done at 1.44 s (< 1.5 s)
-    IN_D, IN_S = 1.2, 0.3
-    for i in range(NB): blk[i].ramp(i * IN_S, i * IN_S + IN_D, ease='cubic-bezier(.4,0,.2,1)', opacity=1, transform='translateY(0px)')
-    brl.ramp(0.3, 2.8, ease='cubic-bezier(.4,0,.2,1)', opacity=1)
-    t = (NB - 1) * IN_S + IN_D
+    steps = [('b', 0), ('r', 0)] + [('b', k) for k in range(1, NB)]      # top to bottom
+    IN_D = 3.0 / len(steps)                              # whole intro = 3.0 s
+    EASE = 'cubic-bezier(.4,0,.2,1)'
+    for n_, (kind, k) in enumerate(steps):
+        a = n_ * IN_D
+        if kind == 'b': blk[k].ramp(a, a + IN_D, ease=EASE, opacity=1, transform='translateY(0px)')
+        else: brl.ramp(a, a + IN_D, ease=EASE, opacity=1)
+    t = 3.0
     d.events.append((t, t, CMD))                         # idle blinking cursor after the command
     d.mark('mid_typing', t / 2); d.mark('typed_end', t); d.mark('hold_start', t)
     he = t + HOLD; d.mark('erase_start', he)
-    a, low = 0.9, True
+    a, low = t, True
     while a + 1 <= he + 1e-6:
         tag.ramp(a, a + 1, opacity=0.55 if low else 1); low = not low; a += 1
-    tag.ramp(a, a + 0.3, opacity=1)
-    # outro: line by line, bottom to top; whole process = exactly 1.0 s (0.4 s per block, staggered 0.1 s)
-    OUT_D, OUT_S = 0.4, 0.1
-    for n_, i in enumerate(range(NB - 1, -1, -1)):
-        blk[i].ramp(he + n_ * OUT_S, he + n_ * OUT_S + OUT_D, ease='ease-in', opacity=0)
-    brl.ramp(he + 0.2, he + 0.8, ease='ease-in', opacity=0)
-    FADE = (NB - 1) * OUT_S + OUT_D
-    assert abs(FADE - 1.0) < 1e-9 and abs(t - 3.0) < 1e-9
+    tag.ramp(a, min(a + 0.3, he), opacity=1)
+    # outro: bottom to top, one step after another; whole process = exactly 1.0 s
+    OUT_D = 1.0 / len(steps)
+    for n_, (kind, k) in enumerate(reversed(steps)):
+        a = he + n_ * OUT_D
+        if kind == 'b': blk[k].ramp(a, a + OUT_D, ease='ease-in', opacity=0)
+        else: brl.ramp(a, a + OUT_D, ease='ease-in', opacity=0)
+    FADE = 1.0
     for b_ in blk: b_.set(he + FADE + 0.05, transform='translateY(8px)')   # re-arm while invisible
     d.events.append((he + FADE, he + FADE, CMD))
     d.mark('erase_end', he + FADE)
@@ -193,34 +194,41 @@ def stack():
     ctr_x = 127 + CMD.W + 3 * 0.6 * 13
     t = CMD.type(0)
     L0 = t + 0.15
+    SL = 0.36                                            # one tile per 0.36 s: pop 0.12, bar 0.18, tick 0.06, never overlapping
     tiles = []
     for i, lab in enumerate(LABELS):
         x, y = 44 + 88 * (i % 9), 62 if i < 9 else 162
-        tiles.append((x, y, lab, L0 + 0.13 * i))
-    ticks = [ts + 0.5 for *_, ts in tiles]
-    wave0 = ticks[-1] + 0.35
-    wave_end = wave0 + 8 * 0.16 + 0.7
+        tiles.append((x, y, lab, L0 + SL * i))
+    ticks = [ts + SL for *_, ts in tiles]
+    wave0 = ticks[-1] + 0.2
+    GS = 0.12                                            # glow wave: one tile at a time
+    wave_end = wave0 + GS * NT
     d.mark('mid_typing', (L0 + ticks[-1]) / 2); d.mark('typed_end', wave_end); d.mark('hold_start', wave_end)
     he = wave_end + HOLD; d.mark('erase_start', he)
-    d.mark('x_npm_wave', L0 + 0.13 * 8 + 0.3); d.mark('x_glow_wave', wave0 + 0.16 * 4 + 0.25)
+    d.mark('x_npm_wave', L0 + SL * 8 + 0.2); d.mark('x_glow_wave', wave0 + GS * 4 + 0.05)
+    OD = 0.1                                             # outro: tiles leave one at a time, last to first
+    out_end = he + OD * NT
     ctr = []
     for k in range(NT + 1):
         tr = d.track(opacity=0); ctr.append(tr)
-        tr.set(t if k == 0 else ticks[k - 1], opacity=1); tr.set(ticks[k] if k < NT else he, opacity=0)
+        tr.set(t if k == 0 else ticks[k - 1], opacity=1)
+        if k < NT: tr.set(ticks[k], opacity=0)
+        else: tr.ramp(out_end, out_end + 0.1, opacity=0)
     parts = [CMD.svg()]
     for k, tr in enumerate(ctr):
         parts.append(T_(ctr_x, 36, 13, SAND, str(k), MONO, weight='bold', extra=cl(tr, extra='' if k == NT else 'h')))
     tile_svg = []
     for i, (x, y, lab, ts) in enumerate(tiles):
         tt = d.track(opacity=0, transform='translateY(8px)')
-        tt.ramp(ts, ts + 0.22, ease='ease-out', opacity=1, transform='translateY(0px)')
-        tt.ramp(he, he + 0.3, opacity=0, transform='translateY(0px)'); tt.finish(he + 0.3)
+        tt.ramp(ts, ts + 0.12, ease='ease-out', opacity=1, transform='translateY(0px)')
+        o0 = he + OD * (NT - 1 - i)
+        tt.ramp(o0, o0 + OD, opacity=0, transform='translateY(0px)'); tt.finish(out_end + 0.05)
         bar = d.track(opacity=0, transform='scaleX(0)')
-        bar.set(ts + 0.1, opacity=1); bar.ramp(ts + 0.1, ts + 0.5, transform='scaleX(1)')
-        bar.ramp(ts + 0.5, ts + 0.6, opacity=0); bar.finish(ts + 0.7)
-        tk = d.track(opacity=0); tk.ramp(ts + 0.5, ts + 0.6, opacity=1); tk.set(he + 0.3, opacity=0)
-        gw = d.track(opacity=0); g0 = wave0 + 0.16 * (i % 9)
-        gw.ramp(g0, g0 + 0.3, opacity=1); gw.ramp(g0 + 0.3, g0 + 0.7, opacity=0)
+        bar.set(ts + 0.12, opacity=1); bar.ramp(ts + 0.12, ts + 0.30, transform='scaleX(1)')
+        bar.ramp(ts + 0.30, ts + 0.36, opacity=0); bar.finish(ts + 0.38)
+        tk = d.track(opacity=0); tk.ramp(ts + 0.30, ts + 0.36, opacity=1); tk.set(o0 + OD, opacity=0)
+        gw = d.track(opacity=0); g0 = wave0 + GS * i
+        gw.ramp(g0, g0 + GS / 2, opacity=1); gw.ramp(g0 + GS / 2, g0 + GS, opacity=0)
         icon = brand(x + 12, y + 12, 28 / 128 if lab in ('AWS', 'Azure') else 28 / 24, BR[lab])
         tile_svg.append(
             '<g%s><rect x="%d" y="%d" width="52" height="52" rx="8" fill="%s" fill-opacity="0.07" stroke="%s" stroke-opacity="0.45" stroke-width="1.5"/>%s%s'
@@ -233,7 +241,7 @@ def stack():
     d.add(lucide(40, 21, 0.75, LU['layers']))
     d.add(T_(68, 36, 15, SAND, 'stack', MONO, weight='bold'))
     d.add(''.join(parts)); d.add(''.join(tile_svg))
-    t = CMD.erase(he); t = max(t, he + 0.35)
+    t = CMD.erase(out_end + 0.1)
     d.mark('erase_end', t)
     finish(d, t + PAUSE, ARIA, d.marks)
 
@@ -269,11 +277,12 @@ def projects():
         X = 40 + 270 * i
         ct = d.track(opacity=0, transform='translateX(-36px)')
         ct.ramp(ins[i], ins[i] + 0.45, ease='cubic-bezier(.2,.8,.2,1)', opacity=1, transform='translateX(0px)')
-        ct.ramp(he, he + 0.3, opacity=0, transform='translateX(36px)'); ct.finish(he + 0.35)
+        o0 = he + 0.35 * (2 - i)                         # cards leave one at a time, last to first
+        ct.ramp(o0, o0 + 0.3, opacity=0, transform='translateX(36px)'); ct.finish(he + 1.05 + 0.05)
         ring = d.track(opacity=0, transform='scale(1)')
-        p = ins[i] + 0.5
-        while p + 2 <= he:
-            ring.set(p, opacity=0.6, transform='scale(1)'); ring.ramp(p, p + 1.4, opacity=0, transform='scale(2.8)'); p += 2
+        p = last_in + 0.1 + 1.4 * i                      # idle pulses take turns: card 1, card 2, card 3, one at a time
+        while p + 1.4 <= he + 1e-6:
+            ring.set(p, opacity=0.6, transform='scale(1)'); ring.ramp(p, p + 1.4, opacity=0, transform='scale(2.8)'); p += 4.2
         ring.finish(he)
         s = '<g%s><rect x="%d" y="60" width="250" height="220" rx="8" fill="%s" fill-opacity="0.06" stroke="%s" stroke-opacity="0.45" stroke-width="1.5"/>' % (cl(ct), X, SAND, SLATE)
         s += '<rect x="%d" y="74" width="26" height="26" rx="6" fill="%s"/>%s' % (X + 14, SAND, lucide(X + 19, 79, 0.6667, LU[ic], color=NAVY))
@@ -288,7 +297,7 @@ def projects():
         s += '<circle%s cx="%d" cy="261" r="3.5" fill="none" stroke="%s" stroke-width="1.2"/>' % (cl(ring, extra='h fb'), X + 20, SAND)
         s += T_(X + 32, 265, 10.5, SLATE, 'build: passing', MONO) + '</g>'
         d.add(s)
-    t = CMD.erase(he); t = max(t, he + 0.35)
+    t = CMD.erase(he + 1.05 + 0.05)
     d.mark('erase_end', t)
     finish(d, t + PAUSE, ARIA, d.marks)
 
@@ -314,34 +323,49 @@ def activity():
                                 (' and 6 other repositories', SLATE)], 'mono')
     GX, GY, PITCH, CELL = 70, 142, 9.5, 8.2
     t = CMD.type(0)
-    ts = t + 0.15
-    sweep = 1.6
-    # counter 0 -> 253 in 11 steps
+    # every step starts after the previous one has finished:
+    # counter -> caption -> axis labels -> heat-map wipe -> radar axes -> radar shape -> dots -> radar labels -> repositories line
+    c0 = t + 0.15
     vals = [round(253 * i / 11) for i in range(12)]
     ctr = []
     for i, v in enumerate(vals):
         tr = d.track(opacity=0); ctr.append(tr)
-        a = ts + i * (sweep / 11.0)
-        tr.set(a if i else ts, opacity=1)
-        if i < 11: tr.set(a + sweep / 11.0, opacity=0)
+        a = c0 + i * 0.12
+        tr.set(a, opacity=1)
+        if i < 11: tr.set(a + 0.12, opacity=0)
+    t = CAP.type(c0 + 11 * 0.12 + 0.2)
+    lab_t = d.track(opacity=0); lab_t.ramp(t + 0.1, t + 0.4, opacity=1)
+    ts = t + 0.5                                         # heat-map wipe start
+    SW = 0.045                                           # one column per 0.045 s
+    sweep = SW * 53
     d.mark('x_heat_sweep', ts + sweep * 0.5)
-    t = CAP.type(ts + 1.0)
-    rs = t + 0.1
-    d.mark('x_radar_draw', rs + 0.5)
-    t = REP.type(t + 0.15)
-    rad_end = rs + 1.9
-    d.mark('mid_typing', ts + 0.9)
-    end = max(t, rad_end)
+    rs = ts + sweep + 0.1                                # radar start
+    AX = 0.15
+    p0 = rs + 4 * AX
+    d.mark('x_radar_draw', rs + 0.3)
+    t = REP.type(p0 + 0.5 + 0.2 + 0.2 + 0.1)
+    d.mark('mid_typing', ts + sweep * 0.5)
+    end = t
     d.mark('typed_end', end); d.mark('hold_start', end)
     he = end + HOLD; d.mark('erase_start', he)
+    # outro (bottom to top / right to left, one step after another): repos line, radar labels, dots, shape, axes, heat map, axis labels, counter, caption, command
+    t_rep = REP.erase(he)
+    rl = d.track(opacity=0); rl.ramp(p0 + 0.7, p0 + 0.9, opacity=1); rl.ramp(t_rep, t_rep + 0.2, opacity=0)
+    dots = d.track(opacity=0, transform='scale(0)')
+    dots.ramp(p0 + 0.5, p0 + 0.7, ease='ease-out', opacity=1, transform='scale(1)')
+    dots.ramp(t_rep + 0.2, t_rep + 0.4, opacity=0, transform='scale(0)'); dots.finish(t_rep + 0.45)
+    poly_out = t_rep + 0.4
+    ax_out = poly_out + 0.4
+    heat_out = ax_out + 4 * 0.1
+    OW = 0.02
+    heat_end = heat_out + OW * 53
+    lab_out = heat_end
+    cnt_out = lab_out + 0.2
 
-    # heatmap
-    wrap = d.track(opacity=1); wrap.ramp(he, he + 0.4, opacity=0); wrap.finish(he + 0.45)
-    lab_t = d.track(opacity=0); lab_t.ramp(ts, ts + 0.4, opacity=1)
-    lab_t.ramp(he, he + 0.4, opacity=0); lab_t.finish(he + 0.45)
     cols_svg, act_svg = [], []
     for c in range(53):
-        g = ts + sweep * c / 52
+        g = ts + SW * c
+        go = heat_out + OW * (52 - c)
         cells = []
         for r in range(7):
             lv = GRID[c][r]
@@ -353,12 +377,13 @@ def activity():
             else:
                 f, o = HEAT_FILL[lv]
                 pt = d.track(opacity=0, transform='scale(0.2)')
-                pt.ramp(g + 0.05, g + 0.2, ease='ease-out', opacity=1, transform='scale(1.35)')
-                pt.ramp(g + 0.2, g + 0.32, transform='scale(1)'); pt.finish(he + 0.5)
+                pt.ramp(g, g + SW, ease='ease-out', opacity=1, transform='scale(1)')
+                pt.ramp(go, go + OW, opacity=0); pt.finish(heat_end + 0.05)
                 act_svg.append('<rect%s x="%s" y="%s" width="%s" height="%s" rx="1.6" fill="%s" fill-opacity="%s"/>' % (
                     cl(pt, extra='fb'), n(x), n(y), CELL, CELL, f, o))
-        ct = d.track(opacity=0); ct.ramp(g, g + 0.15, opacity=1); ct.finish(he + 0.5)
+        ct = d.track(opacity=0); ct.ramp(g, g + SW, opacity=1); ct.ramp(go, go + OW, opacity=0); ct.finish(heat_end + 0.05)
         cols_svg.append('<g%s>%s</g>' % (cl(ct), ''.join(cells)))
+    lab_t.ramp(lab_out, lab_out + 0.2, opacity=0); lab_t.finish(lab_out + 0.25)
     months = ''.join(T_(GX + c * PITCH, 134, 9, SLATE, m, MONO) for m, c in MONTHS)
     days = ''.join(T_(40, GY + r * PITCH + 7.4, 9, SLATE, nm, MONO) for nm, r in (('Mon', 1), ('Wed', 3), ('Fri', 5)))
     legend = T_(481, 240, 9, SLATE, 'Less', MONO, anchor='end') + ''.join(
@@ -371,22 +396,19 @@ def activity():
     for i, (x2, y2) in enumerate([(CX, CY - 66), (CX + 66, CY), (CX, CY + 66), (CX - 66, CY)]):
         L = 66
         tr = d.track(**{'stroke-dashoffset': str(L)})
-        a = rs + 0.08 * i
-        tr.ramp(a, a + 0.5, **{'stroke-dashoffset': '0'}); tr.ramp(he, he + 0.3, **{'stroke-dashoffset': str(L)}); tr.finish(he + 0.35)
+        a = rs + AX * i
+        tr.ramp(a, a + AX, **{'stroke-dashoffset': '0'})
+        b = ax_out + 0.1 * (3 - i)
+        tr.ramp(b, b + 0.1, **{'stroke-dashoffset': str(L)}); tr.finish(heat_out)
         ax.append('<line%s x1="%d" y1="%d" x2="%d" y2="%d" stroke="%s" stroke-opacity="0.55" stroke-width="1.2" style="stroke-dasharray:%d"/>' % (
             cl(tr, extra='ax'), CX, CY, x2, y2, SAND, L))
     poly = d.track(opacity=1, transform='scale(0)')
-    p0 = rs + 0.55
-    poly.ramp(p0, p0 + 0.7, ease='cubic-bezier(.2,.8,.2,1)', transform='scale(1)')
-    a, low = p0 + 0.7, True
+    poly.ramp(p0, p0 + 0.5, ease='cubic-bezier(.2,.8,.2,1)', transform='scale(1)')
+    a, low = end, True                                   # idle pulse (single element), only once everything is in place
     while a + 1 <= he + 1e-6:
         poly.ramp(a, a + 1, opacity=0.55 if low else 1); low = not low; a += 1
-    if he - a > 1e-3: poly.ramp(a, min(a + 0.3, he), opacity=1)
-    poly.ramp(he, he + 0.4, transform='scale(0)'); poly.finish(he + 0.45)
-    dots = d.track(opacity=0, transform='scale(0)')
-    dots.ramp(p0 + 0.5, p0 + 0.75, ease='ease-out', opacity=1, transform='scale(1)')
-    dots.ramp(he, he + 0.3, opacity=0, transform='scale(0)'); dots.finish(he + 0.35)
-    rl = d.track(opacity=0); rl.ramp(rs + 0.3, rs + 0.8, opacity=1); rl.ramp(he, he + 0.3, opacity=0); rl.finish(he + 0.35)
+    poly.ramp(a, min(a + 0.3, he), opacity=1)
+    poly.ramp(poly_out, poly_out + 0.4, transform='scale(0)'); poly.finish(poly_out + 0.45)
     radar_labels = (
         T_(CX, CY - 78, 10, SLATE, 'Code review', MONO, anchor='middle') +
         T_(CX - 74, CY - 2, 11, SAND, '72%', MONO, anchor='end', weight='bold') + T_(CX - 74, CY + 11, 10, SLATE, 'Commits', MONO, anchor='end') +
@@ -396,11 +418,8 @@ def activity():
         cl(poly), CX, CY, ' '.join('%s,%s' % (n(x), n(y)) for x, y in [pts[0], pts[1], pts[2], pts[3]]), SAND, SAND)
     dotsvg = '<g%s style="transform-origin:%spx %spx">%s</g>' % (cl(dots), CX, CY, ''.join(
         '<circle cx="%s" cy="%s" r="2.8" fill="%s"/>' % (n(x), n(y), SAND) for x, y in (pts[0], pts[2], pts[3])))
-    # counter end: hide when caption is erased
-    t = he
-    t = REP.erase(t)
-    ctr[11].set(t, opacity=0)
-    t = CAP.erase(t)
+    ctr[11].ramp(cnt_out, cnt_out + 0.1, opacity=0)
+    t = CAP.erase(cnt_out + 0.1)
     t = CMD.erase(t); d.mark('erase_end', t)
     T = t + PAUSE
 
@@ -410,7 +429,7 @@ def activity():
     for i, tr in enumerate(ctr):
         d.add(T_(40, 102, 40, SAND, str(vals[i]), MONO, weight='bold', extra=cl(tr, extra='' if i == 11 else 'h')))
     d.add(CAP.svg())
-    d.add('<g%s>%s%s%s</g>' % (cl(wrap), ''.join(cols_svg), ''.join(act_svg), ''))
+    d.add('<g>%s%s</g>' % (''.join(cols_svg), ''.join(act_svg)))
     d.add('<g%s>%s%s%s</g>' % (cl(lab_t, extra=''), months, days, legend))
     d.add('<line x1="598" y1="62" x2="598" y2="262" stroke="%s" stroke-opacity="0.3"/>' % SLATE)
     d.add(''.join(ax)); d.add(polysvg); d.add(dotsvg)
@@ -444,22 +463,22 @@ def footer():
         if k < 10: tr.set(P0 + 0.15 * (k + 1), opacity=0)
     t = L2b.type(P1 + 0.1) + 0.2
     t = L3.type(t) + 0.3
-    strip = d.track(opacity=0); strip.set(t, opacity=1)
-    st, ts = [], t + 0.15
+    strip = d.track(opacity=0); strip.ramp(t, t + 0.3, opacity=1)
+    st, ts = [], t + 0.35
     for i, nm in enumerate(['build', 'test', 'deploy']):
         a, b = ts + 0.8 * i, ts + 0.8 * (i + 1)
-        lit = d.track(opacity=0); lit.ramp(b, b + 0.15, opacity=1)
-        spin = d.track(opacity=0); spin.set(a, opacity=1); spin.set(b, opacity=0)
-        rot = d.track(transform='rotate(0deg)'); rot.ramp(a, b, ease='steps(8,end)', transform='rotate(360deg)'); rot.finish(b + 0.01)
+        lit = d.track(opacity=0); lit.ramp(b - 0.15, b, opacity=1)
+        spin = d.track(opacity=0); spin.set(a, opacity=1); spin.set(b - 0.15, opacity=0)
+        rot = d.track(transform='rotate(0deg)'); rot.ramp(a, b - 0.15, ease='steps(8,end)', transform='rotate(360deg)'); rot.finish(b - 0.14)
         st.append((nm, lit, spin, rot))
-    end_ci = ts + 0.8 * 3 + 0.15
+    end_ci = ts + 0.8 * 3
     d.mark('typed_end', end_ci); d.mark('hold_start', end_ci); d.mark('x_ci_spinner', ts + 0.8 + 0.4)
     he = end_ci + HOLD; d.mark('erase_start', he)
     strip.ramp(he, he + 0.3, opacity=0)
     for _, lit, spin, rot in st: lit.finish(he + 0.35)
-    t = L3.erase(he); t = max(t, he + 0.35)
+    t = L3.erase(he + 0.35)
     t = L2b.erase(t)
-    bar.ramp(t, t + 0.2, transform='scaleX(0)'); ctr[10].set(t, opacity=0)
+    bar.ramp(t, t + 0.2, transform='scaleX(0)'); ctr[10].set(t, opacity=0); t += 0.2
     t = L2.erase(t)
     t = L1.erase(t); d.mark('erase_end', t)
     T = t + PAUSE

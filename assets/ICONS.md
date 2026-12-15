@@ -9,7 +9,7 @@ Each path was matched byte-for-byte against the published npm packages below, so
 | [Devicon](https://devicon.dev) | MIT | `devicon` 2.18.0 |
 | [Lucide](https://lucide.dev) | ISC | `lucide-static` 1.92.0 |
 
-## Stack tiles (stack-v3.svg)
+## Stack tiles (stack-v4.svg)
 
 | Tile | Set | File |
 |---|---|---|
@@ -45,5 +45,25 @@ Devicon icons use a 128-unit viewBox and are scaled 28/128; Simple Icons use 24 
 | tas-website card | `globe` |
 | Header status row | `map-pin`, `briefcase` |
 | Footer | `terminal` |
+| Activity heading | `activity` |
 
 Brand logos remain trademarks of their owners and appear only to name technologies used.
+
+## Fonts
+
+Only fonts already installed on the viewer's device are used; nothing is loaded from outside the file. Each box has its own family with fallbacks:
+
+| Box | Families (first available wins) |
+|---|---|
+| Header | Times New Roman (name, subtitle), a monospace stack for the prompt |
+| About | Arial / Helvetica (timeline), Georgia (heading) |
+| Stack | Courier New (command), Verdana (tile labels), Trebuchet MS (heading) |
+| Projects | Georgia (titles), Palatino (descriptions), Courier New (chips), Times New Roman italic (command) |
+| Activity | Arial (headline, repositories), Courier New (command), Georgia (counter), Verdana (chart labels) |
+| Footer | monospace stack (git push), Times New Roman italic (note), Trebuchet MS (pipeline) |
+
+Typed lines are positioned glyph by glyph using the advance widths of metric-compatible fonts (Times New Roman = Liberation Serif, Arial = Liberation Sans, Courier New = Liberation Mono), so the typing cursor stays aligned. If a viewer lacks the named font the fallback may look slightly different but stays readable.
+
+## Activity snapshot
+
+The heatmap cell levels and the three percentages in `activity-v4.svg` were read from a screenshot of the GitHub profile supplied by the profile owner. Green levels are recoloured to sand tints. It is a snapshot and does not update.

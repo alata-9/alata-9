@@ -9,7 +9,7 @@ Each path was matched byte-for-byte against the published npm packages below, so
 | [Devicon](https://devicon.dev) | MIT | `devicon` 2.18.0 |
 | [Lucide](https://lucide.dev) | ISC | `lucide-static` 1.92.0 |
 
-## Stack tiles (stack-v5.svg)
+## Stack tiles (stack-v6.svg)
 
 | Tile | Set | File |
 |---|---|---|
@@ -56,8 +56,7 @@ Only fonts already installed on the viewer's device are used; nothing is loaded 
 
 | Where | Families (first available wins) |
 |---|---|
-| Name "ABDULLAH ALATA" | Arial Black, Helvetica Neue, Arial (bold fallback) |
-| Everything else | `ui-monospace, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace` |
+| All text, including the name (bold) | `ui-monospace, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace` |
 
 Typed lines are positioned glyph by glyph using measured advance widths (Liberation Mono for the monospace stack), so the typing cursor stays aligned. If a viewer lacks the named font the fallback may look slightly different but stays readable.
 
@@ -67,4 +66,4 @@ Every box has a 1.5 px sand border plus a 0.6 px inner hairline (sand, reduced o
 
 ## Activity snapshot
 
-The heatmap cell levels and the three percentages in `activity-v5.svg` were read from a screenshot of the GitHub profile supplied by the profile owner. Green levels are recoloured to sand tints. It is a snapshot and does not update.
+The heatmap cell levels and the three percentages in `activity-v6.svg` were read from a screenshot of the GitHub profile supplied by the profile owner. Green levels are recoloured to sand tints. It is a snapshot and does not update.

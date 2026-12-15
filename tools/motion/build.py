@@ -9,8 +9,7 @@ GRID = json.load(open('grid.json'))       # contribution levels read from the us
 TIMES = {}
 BASE = '.h{opacity:0}.fb{transform-box:fill-box;transform-origin:center}.fl{transform-box:fill-box;transform-origin:0 50%}'
 CHIP = 'fill="%s" fill-opacity="0.10" stroke="%s" stroke-opacity="0.45"' % (SAND, SLATE)
-V = 'v5'
-NAME_FONT = "'Arial Black','Helvetica Neue',Arial,sans-serif"   # name only; everything else is the old monospace stack
+V = 'v6'
 
 
 def cl(*tr, extra=''):
@@ -49,8 +48,8 @@ def header():
     # so any heavy sans that the viewer's device substitutes sits evenly spaced without overlap
     from PIL import ImageFont
     DJ = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 1000)
-    name, track_em = 'ABDULLAH ALATA', 0.10
-    em = [DJ.getlength(ch) / 1000 for ch in name]
+    name, track_em = 'ABDULLAH ALATA', 0.12
+    em = [0.6 for ch in name]                     # monospace: every glyph is 0.6 em wide
     total_em = sum(em) + track_em * (len(name) - 1)
     FS = min(84.0, 770 / total_em)
     X0, BASE_Y = 40, 126
@@ -97,7 +96,7 @@ def header():
 
     d.add(L1.svg())
     for ch, x, tr in letters:
-        d.add(T_(x, BASE_Y, FS, SAND, ch, NAME_FONT, weight='900', anchor='middle', extra=cl(tr)))
+        d.add(T_(x, BASE_Y, FS, SAND, ch, MONO, weight='bold', anchor='middle', extra=cl(tr)))
     d.add('<g%s><rect x="-14" y="%s" width="14" height="%s" fill="%s" fill-opacity="0.10"/>'
           '<rect x="0" y="%s" width="1.5" height="%s" fill="%s" fill-opacity="0.85"/></g>' % (
               cl(scan, extra='h'), BASE_Y - 0.74 * FS, 0.74 * FS + 10, SAND, BASE_Y - 0.74 * FS, 0.74 * FS + 10, SAND))
@@ -130,53 +129,49 @@ def about():
     ]
     CMD = Line(d, 127, 36, 13, [('git log --graph', SLATE)], 'mono')
     lines = [Line(d, 86, 89 + 42 * k, 13, segs, 'mono') for k, (_, segs) in enumerate(rows)]
+    for L_ in [CMD] + lines: L_.T.init = L_.T.cur = {'transform': tx(L_.VW)}   # no typing here: covers stay parked, text fully shown
     tag = d.track(opacity=1)
-    lt = d.track(**{'stroke-dashoffset': '210'})
-    nodes = [d.track(opacity=0, transform='scale(0.3)') for _ in rows]
-
-    t = CMD.type(0) + 0.2
-    tag_from = None
-    for k, L in enumerate(lines):
-        if k > 0:
-            lt.ramp(t, t + 0.2, **{'stroke-dashoffset': str(210 - 42 * k)}); t += 0.2
-        if k == 3: d.mark('x_branch_draw', t - 0.1)
-        nodes[k].ramp(t, t + 0.12, ease='ease-out', opacity=1, transform='scale(1.15)')
-        nodes[k].ramp(t + 0.12, t + 0.22, transform='scale(1)'); t += 0.22
-        t = L.type(t)
-        if k == 0: tag_from = t
-        t += 0.1
-    t -= 0.1
+    # 7 blocks: block 0 = heading + command line, blocks 1..6 = the six log rows (top to bottom)
+    NB = 7
+    blk = [d.track(opacity=0) for _ in range(NB)]
+    brl = d.track(opacity=0)                             # the vertical branch rule
+    # intro: fade in line by line, top to bottom; every block fades for 0.6 s, starts staggered 0.14 s -> all done at 1.44 s (< 1.5 s)
+    IN_D, IN_S = 0.6, 0.14
+    for i in range(NB): blk[i].ramp(i * IN_S, i * IN_S + IN_D, ease='ease-out', opacity=1)
+    brl.ramp(0.15, 1.0, ease='ease-out', opacity=1)
+    t = (NB - 1) * IN_S + IN_D
+    d.events.append((t, t, CMD))                         # idle blinking cursor after the command
     d.mark('mid_typing', t / 2); d.mark('typed_end', t); d.mark('hold_start', t)
     he = t + HOLD; d.mark('erase_start', he)
-    a, low = tag_from, True
+    a, low = 0.9, True
     while a + 1 <= he + 1e-6:
         tag.ramp(a, a + 1, opacity=0.55 if low else 1); low = not low; a += 1
     tag.ramp(a, a + 0.3, opacity=1)
-    # disappears as ONE fade lasting exactly 1 s; state is reset while fully transparent, then the box reappears
-    FADE = 1.0
-    fade = d.track(opacity=1)
-    fade.ramp(he, he + FADE, ease='ease-in', opacity=0)
-    tr0 = he + FADE + 0.05
-    for L in [CMD] + lines: L.T.set(tr0, transform=tx(0))
-    for k in range(6): nodes[k].set(tr0, opacity=0, transform='scale(0.3)')
-    lt.set(tr0, **{'stroke-dashoffset': '210'})
-    d.events.append((he + FADE, he + FADE, CMD))       # cursor returns to the first line for the next cycle
+    # outro: line by line, bottom to top; whole process = exactly 1.0 s (0.4 s per block, staggered 0.1 s)
+    OUT_D, OUT_S = 0.4, 0.1
+    for n_, i in enumerate(range(NB - 1, -1, -1)):
+        blk[i].ramp(he + n_ * OUT_S, he + n_ * OUT_S + OUT_D, ease='ease-in', opacity=0)
+    brl.ramp(he + 0.2, he + 0.8, ease='ease-in', opacity=0)
+    FADE = (NB - 1) * OUT_S + OUT_D
+    assert abs(FADE - 1.0) < 1e-9 and t <= 1.5
+    d.events.append((he + FADE, he + FADE, CMD))
     d.mark('erase_end', he + FADE)
     d.mark('x_fade_25pct', he + 0.25); d.mark('x_fade_50pct', he + 0.5); d.mark('x_fade_75pct', he + 0.75)
+    d.mark('x_intro_50pct', 0.5)
     T = he + FADE + PAUSE
-    fade.set(T - 0.02, opacity=1)
 
-    d.add('<g%s>' % cl(fade))
+    d.add('<g%s>' % cl(blk[0], extra='h'))
     d.add(lucide(40, 21, 0.75, LU['user']))
     d.add(T_(68, 36, 15, SAND, 'about', MONO, weight='bold'))
     d.add(CMD.svg())
-    d.add('<line class="br%s" x1="56" y1="84" x2="56" y2="294" stroke="%s" stroke-width="3" stroke-opacity="0.55" style="stroke-dasharray:210"/>' % (' ' + lt.cls, SAND))
+    d.add('</g>')
+    d.add('<line%s x1="56" y1="84" x2="56" y2="294" stroke="%s" stroke-width="3" stroke-opacity="0.55"/>' % (cl(brl, extra='h'), SAND))
     for k, (ic, segs) in enumerate(rows):
         y = 70 + 42 * k
-        d.add('<g%s><rect x="42" y="%d" width="28" height="28" rx="6" fill="%s"/>%s</g>' % (
-            cl(nodes[k], extra='fb'), y, SAND, lucide(49, y + 7, 0.5833, LU[ic], color=NAVY)))
+        d.add('<g%s><rect x="42" y="%d" width="28" height="28" rx="6" fill="%s"/>%s' % (
+            cl(blk[k + 1], extra='h'), y, SAND, lucide(49, y + 7, 0.5833, LU[ic], color=NAVY)))
         d.add(lines[k].svg(tag_tracks={0: tag} if k == 0 else None))
-    d.add('</g>')
+        d.add('</g>')
     finish(d, T, ARIA, d.marks)
 
 

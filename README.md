@@ -1,0 +1,9 @@
+<img src="assets/header-v3.svg" alt="Abdullah Alata. Full-stack and mobile developer, SE student at Taylor's University, based in Dubai and Kuala Lumpur. Open to freelance and graduate roles." width="100%"/>
+<img src="assets/about-v3.svg" alt="About: git log style timeline. Open to freelance work and graduate software engineering roles; built a bilingual EN/AR site for Taylor's Arab Society; built an estimation and finance app for a UAE HVAC business; GigConnect capstone, a student gig marketplace with held payments; joined the iHackerdorm AI track hackathon; Software Engineering student at Taylor's University." width="100%"/>
+<img src="assets/stack-v3.svg" alt="Tech stack, 17 tools: JavaScript, TypeScript, Python, Dart, React, Next.js, Flutter, Node.js, PostgreSQL, Firebase, Docker, GitHub Actions, Vercel, Netlify, Render, AWS, Azure." width="100%"/>
+<img src="assets/projects-v3.svg" alt="Featured projects: GigConnect, a team capstone marketplace for university students in Malaysia; an HVAC estimation app for a UAE company; tas-website, the bilingual site for Taylor's Arab Society. The build: passing dots are decorative." width="100%"/>
+<img src="assets/footer-v3.svg" alt="Footer: git push origin main, then a short note: open to freelance work and graduate roles. Decorative pipeline strip: build, test, deploy." width="100%"/>
+
+Client work is summarised by category; client names appear only with the client's permission.
+The "build: passing" dots and the pipeline strip are decorative, not live CI results. The sections are hand-built SVGs; animation is CSS only and switches off under `prefers-reduced-motion`.
+Icons: Simple Icons (CC0), Devicon (MIT) and Lucide (ISC), recoloured to sand; see [assets/ICONS.md](assets/ICONS.md). Brand logos remain trademarks of their owners.
